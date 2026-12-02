@@ -10,6 +10,7 @@ pre.astro-highlights .line > span {
   color: var(--hls-light);
   font-style: var(--hls-light-font-style, normal);
   font-weight: var(--hls-light-font-weight, normal);
+  text-decoration: var(--hls-light-text-decoration, none);
 }
 
 pre.astro-highlights .line > .astro-highlights-line-number {
@@ -153,5 +154,6 @@ pre.astro-highlights .line > .astro-highlights-line-number {
     color: var(--hls-dark);
     font-style: var(--hls-dark-font-style, normal);
     font-weight: var(--hls-dark-font-weight, normal);
+    text-decoration: var(--hls-dark-text-decoration, none);
   }
 }
