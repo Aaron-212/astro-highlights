@@ -1,13 +1,41 @@
-pre.astro-highlights {
-  --astro-highlights-theme-background: var(--hls-light-bg);
+:where(.astro-highlights-frame, pre.astro-highlights) {
   color-scheme: light dark;
-  color: var(--astro-highlights-foreground, var(--hls-light));
-  background-color: var(--astro-highlights-background, var(--astro-highlights-theme-background));
-  overflow-x: auto;
+  --astro-highlights-theme-foreground: var(--hls-light, light-dark(#262626, #e5e5e5));
+  --astro-highlights-theme-background: var(--hls-light-bg, light-dark(#fff, #171717));
+  --astro-highlights-block-foreground: var(--astro-highlights-foreground, var(--astro-highlights-theme-foreground));
+  --astro-highlights-block-background: var(--astro-highlights-background, var(--astro-highlights-theme-background));
+  --astro-highlights-border-color: var(
+    --astro-highlights-border,
+    color-mix(in oklab, var(--astro-highlights-block-background), var(--astro-highlights-block-foreground) 20%)
+  );
+  color: var(--astro-highlights-block-foreground);
+  background-color: var(--astro-highlights-block-background);
 }
 
-pre.astro-highlights .line > span {
+:where(pre.astro-highlights) {
+  --astro-highlights-scrollbar-thumb: color-mix(
+    in oklab,
+    var(--astro-highlights-block-background),
+    var(--astro-highlights-block-foreground) 48%
+  );
+  --astro-highlights-scrollbar-track: transparent;
+  padding: 1rem;
+  border: 1px solid var(--astro-highlights-border-color);
+  border-radius: var(--astro-highlights-radius, 0.5rem);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--astro-highlights-scrollbar-thumb) var(--astro-highlights-scrollbar-track);
+}
+
+pre.astro-highlights .line {
+  /* Token backgrounds must not inherit the block theme background. */
+  --hls-light-bg: initial;
+  --hls-dark-bg: initial;
+}
+
+pre.astro-highlights .line > :where(span) {
   color: var(--hls-light);
+  background-color: var(--hls-light-bg, transparent);
   font-style: var(--hls-light-font-style, normal);
   font-weight: var(--hls-light-font-weight, normal);
   text-decoration: var(--hls-light-text-decoration, none);
@@ -17,12 +45,12 @@ pre.astro-highlights .line > .astro-highlights-line-number {
   position: sticky;
   inset-inline-start: 0;
   z-index: 1;
-  display: inline;
-  padding-inline-end: 2ch;
+  display: inline-block;
+  padding-inline-end: 1ch;
+  margin-inline-end: 1ch;
   font: inherit;
   font-variant-numeric: tabular-nums;
   color: inherit;
-  background-color: var(--astro-highlights-background, var(--astro-highlights-theme-background, Canvas));
   user-select: none;
 }
 
@@ -35,35 +63,56 @@ pre.astro-highlights .line > .astro-highlights-line-number {
 }
 
 .astro-highlights-line-number::after {
-  /* Cover the full line height and the pre's padding without enlarging the inline span. */
+  /* Cover the full line height and the pre's padding behind the line number. */
   content: "";
   position: absolute;
-  inset-block-start: calc((100% - 1lh) / 2);
+  inset-block: -0.5px;
   inset-inline-end: 0;
   z-index: -1;
   inline-size: calc(100% + 100vi);
-  block-size: 1lh;
-  background-color: inherit;
+  background-color: var(--astro-highlights-block-background);
 }
 
-.astro-highlights-frame:has(> .astro-highlights-header:not([hidden])) {
-  color-scheme: light dark;
+@supports (animation-timeline: scroll(nearest inline)) {
+  .astro-highlights-line-number::after {
+    border-inline-end: 1px solid var(--astro-highlights-block-background);
+    animation: astro-highlights-gutter-scroll linear both;
+    animation-timeline: scroll(nearest inline);
+    animation-range: 0 1rem;
+  }
+
+  @keyframes astro-highlights-gutter-scroll {
+    to {
+      border-inline-end-color: var(--astro-highlights-border-color);
+    }
+  }
+}
+
+.astro-highlights-frame {
+  position: relative;
   min-inline-size: 0;
   margin-inline: 0;
-  border: 1px solid var(--astro-highlights-border, light-dark(#d4d4d4, #404040));
-  border-radius: 0.5rem;
+  border: 1px solid var(--astro-highlights-border-color);
+  border-radius: var(--astro-highlights-radius, 0.5rem);
+  overflow: clip;
 }
 
-.astro-highlights-header:not([hidden]) {
+.astro-highlights-header {
+  position: relative;
   display: flex;
   align-items: start;
   gap: 0.75rem;
   margin-block-start: 0;
   padding: 0.5rem;
-  border-block-end: 1px solid var(--astro-highlights-border, light-dark(#d4d4d4, #404040));
-  border-radius: 0.5rem 0.5rem 0 0;
-  color: var(--astro-highlights-header-foreground, light-dark(#262626, #e5e5e5));
-  background-color: var(--astro-highlights-header-background, light-dark(#f5f5f5, #262626));
+  border-block-end: 1px solid var(--astro-highlights-border-color);
+  color: var(
+    --astro-highlights-header-foreground,
+    color-mix(in oklab, var(--astro-highlights-block-foreground), var(--astro-highlights-block-background) 5%)
+  );
+  background-color: var(
+    --astro-highlights-header-background,
+    color-mix(in oklab, var(--astro-highlights-block-background), var(--astro-highlights-block-foreground) 6%)
+  );
   font:
     0.875rem/1.5 ui-monospace,
     monospace;
@@ -72,31 +121,75 @@ pre.astro-highlights .line > .astro-highlights-line-number {
 
 .astro-highlights-title {
   align-self: center;
+  min-inline-size: 0;
   padding-inline-start: 0.5rem;
 }
 
 .astro-highlights-copy-controls {
-  position: relative;
+  --astro-highlights-copy-size: 1.75rem;
+  --astro-highlights-copy-surface: color-mix(
+    in oklab,
+    var(--astro-highlights-block-background),
+    var(--astro-highlights-block-foreground) 9%
+  );
   display: flex;
   flex: none;
+  min-block-size: var(--astro-highlights-copy-size);
   margin-inline-start: auto;
+}
+
+.astro-highlights-header > .astro-highlights-copy-controls {
+  inline-size: var(--astro-highlights-copy-size);
+}
+
+.astro-highlights-frame > .astro-highlights-copy-controls {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  inset-inline-end: 0.5rem;
+  z-index: 2;
+  justify-content: end;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.astro-highlights-frame:is(:hover, :focus-within) > .astro-highlights-copy-controls,
+.astro-highlights-frame > .astro-highlights-copy-controls:has([data-astro-highlights-copy-state]) {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .astro-highlights-frame > .astro-highlights-copy-controls {
+    opacity: 1;
+  }
 }
 
 [data-astro-highlights-copy],
 .astro-highlights-copy-status {
-  padding-inline: 0.5rem;
-  border: 1px solid var(--astro-highlights-copy-border, light-dark(#d4d4d4, #737373));
+  box-sizing: border-box;
+  border: 1px solid var(--astro-highlights-copy-border, transparent);
   border-radius: 0.25rem;
   color: var(--astro-highlights-copy-foreground, inherit);
-  background-color: var(--astro-highlights-copy-background, light-dark(#fff, #171717));
   font: inherit;
+}
+
+[data-astro-highlights-copy] {
+  background-color: var(--astro-highlights-copy-background, transparent);
+  transition:
+    background-color 150ms ease,
+    opacity 150ms ease;
+}
+
+.astro-highlights-frame > .astro-highlights-copy-controls > [data-astro-highlights-copy] {
+  background-color: var(--astro-highlights-copy-background, var(--astro-highlights-copy-surface));
+  pointer-events: auto;
 }
 
 [data-astro-highlights-copy]:not([hidden]) {
   display: inline-grid;
   place-items: center;
-  min-inline-size: 24px;
-  min-block-size: 24px;
+  inline-size: var(--astro-highlights-copy-size);
+  block-size: var(--astro-highlights-copy-size);
   padding: 0;
   cursor: pointer;
 }
@@ -109,27 +202,52 @@ pre.astro-highlights .line > .astro-highlights-line-number {
   mask: url("./icons/copy.svg") center / contain no-repeat;
   pointer-events: none;
   forced-color-adjust: none;
+  transition: background-color 150ms ease;
 }
 
 [data-astro-highlights-copy-state="success"]::before {
+  color: light-dark(#15803d, #4ade80);
   mask-image: url("./icons/check.svg");
 }
 
 [data-astro-highlights-copy-state="failure"]::before {
+  color: light-dark(#b91c1c, #f87171);
   mask-image: url("./icons/x.svg");
 }
 
-[data-astro-highlights-copy]:hover {
-  background-color: var(--astro-highlights-copy-hover-background, light-dark(#e5e5e5, #404040));
+.astro-highlights-copy-controls > [data-astro-highlights-copy]:hover {
+  background-color: var(
+    --astro-highlights-copy-hover-background,
+    color-mix(in oklab, var(--astro-highlights-copy-surface), currentColor 9%)
+  );
+}
+
+[data-astro-highlights-copy]:active {
+  opacity: 0.8;
+}
+
+[data-astro-highlights-copy]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 .astro-highlights-copy-status {
   position: absolute;
   inset-block-start: 50%;
-  inset-inline-end: calc(100% + 0.375rem);
+  --astro-highlights-status-end: calc(var(--astro-highlights-copy-size) + 0.375rem);
+  inset-inline-end: var(--astro-highlights-status-end);
+  max-inline-size: calc(100% - var(--astro-highlights-status-end));
   translate: 0 -50%;
-  white-space: nowrap;
+  padding-inline: 0.5rem;
+  background-color: var(--astro-highlights-copy-background, var(--astro-highlights-copy-surface));
+  overflow-wrap: anywhere;
   pointer-events: none;
+  z-index: 1;
+}
+
+.astro-highlights-header .astro-highlights-copy-status {
+  inset-inline-end: calc(var(--astro-highlights-status-end) + 0.5rem);
+  max-inline-size: calc(100% - var(--astro-highlights-status-end) - 1rem);
 }
 
 .astro-highlights-copy-status:empty,
@@ -137,21 +255,32 @@ pre.astro-highlights .line > .astro-highlights-line-number {
   opacity: 0;
 }
 
-.astro-highlights-header:not([hidden]) + pre.astro-highlights {
+.astro-highlights-frame > pre.astro-highlights {
   margin: 0;
-  padding: 1rem;
   border: 0;
-  border-radius: 0 0 0.5rem 0.5rem;
+  border-radius: 0;
+}
+
+.astro-highlights-frame > pre.astro-highlights:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-astro-highlights-copy],
+  [data-astro-highlights-copy]::before {
+    transition: none;
+  }
 }
 
 @media (prefers-color-scheme: dark) {
-  pre.astro-highlights {
-    --astro-highlights-theme-background: var(--hls-dark-bg);
-    color: var(--astro-highlights-foreground, var(--hls-dark));
+  :where(.astro-highlights-frame, pre.astro-highlights) {
+    --astro-highlights-theme-foreground: var(--hls-dark, light-dark(#262626, #e5e5e5));
+    --astro-highlights-theme-background: var(--hls-dark-bg, light-dark(#fff, #171717));
   }
 
-  pre.astro-highlights .line > span {
+  pre.astro-highlights .line > :where(span) {
     color: var(--hls-dark);
+    background-color: var(--hls-dark-bg, transparent);
     font-style: var(--hls-dark-font-style, normal);
     font-weight: var(--hls-dark-font-weight, normal);
     text-decoration: var(--hls-dark-text-decoration, none);

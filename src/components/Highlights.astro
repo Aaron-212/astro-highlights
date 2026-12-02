@@ -1,13 +1,11 @@
 ---
-import { codeToTokens, isSupportedLanguage, type Theme, type ThemeFamily } from "@pierre/highlights";
-import pierreDark from "@pierre/highlights/themes/pierre-dark";
-import pierreLight from "@pierre/highlights/themes/pierre-light";
 import type { HTMLAttributes } from "astro/types";
-import CodeFrame from "./CodeFrame.astro";
+import { toHtml } from "hast-util-to-html";
+import copyUrl from "@aaron212/astro-highlights/copy?url&no-inline";
+import { highlightToHast, type HighlightsOptions } from "../core.js";
+import { element, htmlProperties } from "../hast.js";
+import { integrationConfig } from "./integration-config.js";
 import "../styles.css";
-
-declare const __ASTRO_HIGHLIGHTS_LINE_NUMBERS__: boolean;
-declare const __ASTRO_HIGHLIGHTS_COPY_BUTTON__: boolean;
 
 export interface Props extends Omit<HTMLAttributes<"pre">, "lang"> {
   /** Source code. Takes precedence over the default slot, including when empty. */
@@ -16,61 +14,59 @@ export interface Props extends Omit<HTMLAttributes<"pre">, "lang"> {
   lang?: string;
   /** Filename to display above the code in a frame. */
   title?: string;
-  /** Override the integration's default for displaying line numbers. */
   lineNumbers?: boolean;
-  /** Override the integration's default for displaying the Copy button. */
   copyButton?: boolean;
-  /** Defaults to Pierre Light and Pierre Dark. */
-  themes?: {
-    light: Theme | ThemeFamily;
-    dark: Theme | ThemeFamily;
-  };
+  themes?: HighlightsOptions["themes"];
+  tokenizeMaxLineLength?: number;
 }
 
 const {
-  code,
+  code: sourceProp,
   lang = "plaintext",
   title,
-  lineNumbers = typeof __ASTRO_HIGHLIGHTS_LINE_NUMBERS__ !== "undefined" && __ASTRO_HIGHLIGHTS_LINE_NUMBERS__,
-  copyButton = typeof __ASTRO_HIGHLIGHTS_COPY_BUTTON__ === "undefined" || __ASTRO_HIGHLIGHTS_COPY_BUTTON__,
-  themes = { light: pierreLight, dark: pierreDark },
+  lineNumbers = integrationConfig?.lineNumbers,
+  copyButton = integrationConfig?.copyButton,
+  themes = integrationConfig?.themes,
+  tokenizeMaxLineLength = integrationConfig?.tokenizeMaxLineLength,
+  "class:list": classList,
   class: className,
   style,
-  tabindex = 0,
+  children: _children,
   ...attributes
 } = Astro.props;
-const source = code ?? (await Astro.slots.render("default")) ?? "";
-const supported = isSupportedLanguage(lang);
-if (!supported) {
-  console.warn(`[astro-highlights] Unsupported language ${JSON.stringify(lang)}. Rendering as plain text.`);
+const source = sourceProp ?? (await Astro.slots.render("default")) ?? "";
+const preStyle =
+  style && typeof style === "object"
+    ? Object.entries(style)
+        .filter(([, value]) => value != null)
+        .map(([name, value]) => {
+          const property = name.startsWith("--")
+            ? name
+            : name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+          return `${property}:${value}`;
+        })
+        .join(";")
+    : style;
+function classes(value: unknown): string[] {
+  if (!value) return [];
+  if (typeof value !== "object") return [String(value)];
+  if (Symbol.iterator in value && typeof value[Symbol.iterator] === "function") {
+    return Array.from(value as Iterable<unknown>).flatMap(classes);
+  }
+  return Object.entries(value)
+    .filter(([, enabled]) => enabled)
+    .map(([name]) => name);
 }
-const result = codeToTokens(source, {
-  lang: supported ? lang : "plaintext",
-  themes,
-  defaultColor: false,
-});
-// Pierre emits an empty final token row for an empty source or a trailing newline.
-const lineCount = result.tokens.length - (result.tokens.at(-1)?.length === 0 ? 1 : 0);
-const gutterStyle = lineNumbers ? { "--astro-highlights-gutter-width": `${String(lineCount).length}ch` } : undefined;
-const themeStyles = Object.fromEntries(
-  (result.rootStyle ?? "").split(";").map((declaration) => declaration.split(":")),
+const classNames = classes([className, classList]);
+const code = element("code", { className: [`language-${lang}`] });
+const pre = element("pre", { ...htmlProperties(attributes), className: classNames, style: preStyle ?? undefined }, [
+  code,
+]);
+const root = highlightToHast(
+  { source, language: lang, title, pre, code },
+  { ...integrationConfig, lineNumbers, copyButton, themes, tokenizeMaxLineLength },
 );
-const preStyle = typeof style === "string" ? `${result.rootStyle};${style}` : { ...themeStyles, ...style };
-const caption = title?.trim() || undefined;
-const role = attributes.role ?? (caption ? "region" : undefined);
-const label = attributes["aria-label"] ?? (attributes["aria-labelledby"] ? undefined : caption);
 ---
 
-<CodeFrame title={caption} copyButton={copyButton}>
-  <pre
-    {...attributes}
-    class:list={["astro-highlights", className]}
-    style={preStyle}
-    tabindex={tabindex}
-    role={role}
-    aria-label={label}
-  ><code
-      class={`language-${lang}`}
-      style={gutterStyle}
-    >{result.tokens.map((line, index) => <Fragment>{index > 0 ? "\n" : ""}<span class="line">{lineNumbers && index < lineCount && <span class="astro-highlights-line-number" aria-hidden="true" data-line-number={index + 1}></span>}{line.map((token) => <span style={token.htmlStyle}>{token.content}</span>)}</span></Fragment>)}</code></pre>
-</CodeFrame>
+<Fragment set:html={toHtml(root)} />
+{!integrationConfig && (copyButton ?? true) && <script is:inline type="module" src={copyUrl}></script>}

@@ -43,8 +43,6 @@ if (typeof document !== "undefined") {
         button.commandForElement = code;
       }
       button.hidden = false;
-      const header = button.closest<HTMLElement>(".astro-highlights-header");
-      if (header) header.hidden = false;
     }
   }
 
