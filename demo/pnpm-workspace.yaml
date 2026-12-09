@@ -2,4 +2,8 @@ allowBuilds:
   esbuild: true
   workerd: true
 minimumReleaseAgeExclude:
-  - cf@1.0.0-rc.2
+  - cf@1.0.0
+  - "@cloudflare/build-output-utils@1.0.0"
+  - "@cloudflare/config@1.0.0"
+  - "@cloudflare/runtime-types@1.0.0"
+  - miniflare@5.20261207.0
