@@ -1,5 +1,8 @@
 # astro-highlights
 
+> [!IMPORTANT]
+> This repository has been migrated to [`Aaron-212/astro-integrations`](https://github.com/Aaron-212/astro-integrations/tree/main/packages/astro-highlights) and archived. All future development, issues, and releases happen there.
+
 Highlight Markdown and Sätteri-backed MDX code blocks in Astro 7 with `@pierre/highlights`. Highlighting runs on the server;
 light and dark colors follow your device preferences.
 
